@@ -80,5 +80,21 @@ namespace SimpleBank.Areas.Transfers.Controllers
             }
         }
         #endregion
+
+        #region Update
+        [HttpPost]
+        public IActionResult Updatetest(long id, long newAmount)
+        {
+            try
+            {
+                var updated = _transferService.UpdateTransfer(id, newAmount);
+                return Ok(updated);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+        #endregion
     }
 }
