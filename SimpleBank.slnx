@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="SimpleBank.DataLayer/SimpleBank.DataLayer.csproj" />
+  <Project Path="SimpleBank.Service/SimpleBank.Service.csproj" />
+  <Project Path="SimpleBank.Test/SimpleBank.Test.csproj" />
+  <Project Path="SimpleBank/SimpleBank.csproj" />
+</Solution>
