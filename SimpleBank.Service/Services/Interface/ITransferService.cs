@@ -92,7 +92,7 @@ namespace SimpleBank.Service.Services.Interface
             var from = _context.Accounts.Find(transfer.FromAccountId);
             var to = _context.Accounts.Find(transfer.ToAccountId);
 
-            // Undo تراکنش قبلی
+            //  تراکنش قبلی
             from.Balance += transfer.Amount;
             to.Balance -= transfer.Amount;
 
@@ -103,7 +103,7 @@ namespace SimpleBank.Service.Services.Interface
                 .ToList();
             _context.Entries.RemoveRange(oldEntries);
 
-            // Apply new amount
+            // 
             if (from.Balance < newAmount)
                 throw new InvalidOperationException("موجودی کافی نیست");
 
@@ -112,7 +112,7 @@ namespace SimpleBank.Service.Services.Interface
             transfer.Amount = newAmount;
             transfer.CreatedAt = DateTime.Now;
 
-            // ایجاد Entry جدید
+            // 
             _context.Entries.Add(new Entry
             {
                 AccountId = from.Id,
@@ -138,14 +138,14 @@ namespace SimpleBank.Service.Services.Interface
             var from = _context.Accounts.Find(transfer.FromAccountId);
             var to = _context.Accounts.Find(transfer.ToAccountId);
 
-            // Undo Balance
+       
             from.Balance += transfer.Amount;
             to.Balance -= transfer.Amount;
 
-            // Soft delete
+        
             transfer.IsDelete = true;
 
-            // Optional: Entry Reversal
+    
             _context.Entries.Add(new Entry
             {
                 AccountId = from.Id,
