@@ -14,7 +14,7 @@ namespace SimpleBank.Service.Services.Interface
     {
         public List<User> GetAll();
         public User CreateUser(User model);
-        public bool IsExistUserName(string userName ,long Id);
+        public  bool IsExistUserName(string userName ,long Id);
         public void UpdateUser(User user);
         bool RemoveUser(long id);
         public User GetById(long id);
@@ -22,19 +22,24 @@ namespace SimpleBank.Service.Services.Interface
     }
     public class UserService : IUserService
     {
-        private SimpleBankContext _context;
-
-        public UserService(SimpleBankContext context)
+        private IRepository<User> _repository;
+        public UserService(IRepository<User> repository)
         {
-            _context = context;
+            _repository = repository;
         }
+        //private SimpleBankContext _context;
+
+        //public UserService(SimpleBankContext context)
+        //{
+        //    _context = context;
+        //}
         public User CreateUser(User model)
         {
             if (!IsExistUserName(model.UserName,0))
             {
                 model.Password = HashPassword(model.Password);
-                _context.Users.Add(model);
-                _context.SaveChanges();
+                _repository.Add(model);
+                _repository.SaveChanges();
                 return model;
             }
             return null;
@@ -53,45 +58,44 @@ namespace SimpleBank.Service.Services.Interface
         public List<User> GetAll()
         {
 
-            return _context.Users.ToList();
+            return _repository.Entities.ToList();
         }
 
-        public bool IsExistUserName(string userName ,long id)
-
+        public virtual bool IsExistUserName(string userName, long id)
         {
             if (id == 0)
-            {
-                return _context.Users.Where(a => a.UserName == userName).Any();
-            }
-            var user= _context.Users.Where(a => a.UserName == userName).FirstOrDefault();
-            if(user == null || (user != null && id == user.Id))
-            { return false; }
+                return _repository.Entities.Where(a => a.UserName == userName).Any();
+
+            var user = _repository.Entities.Where(a => a.UserName == userName).FirstOrDefault();
+            if (user == null || (user != null && id == user.Id))
+                return false;
 
             return true;
         }
+
         public User GetUserByUserNameAndPassword(string userName , string pass)
 
         {
             string hashPassword = HashPassword(pass);
-            return _context.Users.Where(a => a.UserName == userName && a.Password== hashPassword).FirstOrDefault();
+            return _repository.Entities.Where(a => a.UserName == userName && a.Password== hashPassword).FirstOrDefault();
         }
         public User GetById(long id)
         {
-            return _context.Users.Where(a => a.Id == id ).FirstOrDefault();
+            return _repository.Entities.Where(a => a.Id == id ).FirstOrDefault();
         }
-        public void UpdateUser(User user)
+        public virtual void UpdateUser(User user)
         {
             if(!IsExistUserName(user.UserName,user.Id)) {
-                var tracked = _context.ChangeTracker.Entries<User>()
-    .FirstOrDefault(e => e.Entity.Id == user.Id);
-                if (tracked != null)
-                    tracked.State = EntityState.Detached;
-
-                user.Password = HashPassword(user.Password);
-                _context.Users.Update(user);
-            _context.SaveChanges();
-
-        }
+                var tracked = _repository.Entities
+    .FirstOrDefault(e => e.Id == user.Id);
+                if (tracked != null) { 
+                tracked.UserName = user.UserName;
+                tracked.ModifiedDate =DateTime.Now;
+                tracked.IsDelete = user.IsDelete;
+                _repository.Entities.Update(user);
+                _repository.SaveChanges();
+                }
+            }
         }
         public bool RemoveUser(long id)
         {

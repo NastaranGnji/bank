@@ -6,6 +6,7 @@ using Moq;
 using SimpleBank.Areas.User.Controllers;
 using SimpleBank.DataLayer.Context;
 using SimpleBank.DataLayer.Entities.User;
+using SimpleBank.Service.Services;
 using SimpleBank.Service.Services.Interface;
 using SimpleBank.Service.ViewModel;
 using System;
@@ -22,10 +23,13 @@ namespace SimpleBank.Test
     [TestClass]
     public class UserTests
     {
+
         private UserService _service;
         private SimpleBankContext _context;
         private Mock<IUserService> _userServiceMock; 
         private UserController _controller;
+        private Mock<IRepository<User>> _repositoryMock;
+        private UserService _userService;
         [TestInitialize]
         public void Setup()
         {
@@ -36,7 +40,9 @@ namespace SimpleBank.Test
                    .Options;
 
             _context = new SimpleBankContext(options);
+            _repositoryMock = new Mock<IRepository<User>>();
 
+            _userService = new UserService(_repositoryMock.Object);
         }
         //    // ------------------------- // 1️⃣ ModelState نامعتبر // -------------------------
         [TestMethod]
@@ -76,9 +82,13 @@ namespace SimpleBank.Test
     .Options;
 
             var context = new SimpleBankContext(options);
-            var realService = new UserService(context);
+            //var realService = new UserService(context);
 
-            var controller = new UserController(realService);
+            _repositoryMock = new Mock<IRepository<User>>();
+
+            // سرویس واقعی با Repository Mock
+            _userService = new UserService(_repositoryMock.Object);
+            var controller = new UserController(_userService);
 
             var user = new User()
             {
@@ -151,6 +161,7 @@ namespace SimpleBank.Test
             userServiceMock
                 .Setup(x => x.GetUserByUserNameAndPassword(userName, password))
                 .Returns((User)null);
+         
 
             var controller = new UserController(userServiceMock.Object);
 
@@ -212,8 +223,8 @@ namespace SimpleBank.Test
             );
             _context.SaveChanges();
 
-            _service = new UserService(_context);
-            _controller = new UserController(_service);
+            //_service = new UserService(_context);
+            _controller = new UserController(_userService);
             // ---------- سناریو 1: user == null ----------
             var result1 = _controller.UpdateUser(null);
             var okResult1 = result1 as OkObjectResult;
@@ -271,8 +282,8 @@ namespace SimpleBank.Test
             );
             _context.SaveChanges();
 
-            _service = new UserService(_context);
-            _controller = new UserController(_service);
+            //_service = new UserService(_context);
+            _controller = new UserController(_userService);
 
             //1
             long id = 1;
@@ -294,6 +305,47 @@ namespace SimpleBank.Test
         }
         #endregion
 
+
+        [TestMethod]
+        public void UpdateUserServiceMock()
+        {
+            // Arrange
+            var user = new User
+            {
+                Id = 6,
+                UserName = "NastaranGanji",
+                Password = "123456",
+                ModifiedDate = DateTime.Now,
+                CreatedAt = DateTime.Now,
+                IsDelete = false
+            };
+
+            // mock وابستگی‌های سرویس
+            var repoMock = new Mock<IUserService>();
+
+            // ساخت Partial Mock از خود سرویس
+            var userServiceMock = new Mock<UserService>(repoMock.Object)
+            {
+                CallBase = true
+            };
+
+            // فقط این متد را Mock می‌کنیم
+            userServiceMock
+                .Setup(s => s.IsExistUserName(user.UserName, user.Id))
+                .Returns(false);
+
+            var controller = new UserController(userServiceMock.Object);
+
+            // Act
+            var result = controller.UpdateUser(user);
+
+            // Assert
+            userServiceMock.Verify(
+                s => s.UpdateUser(It.Is<User>(u => u.Id == 6)),
+                Times.Once);
+
+            Assert.IsInstanceOfType(result, typeof(OkObjectResult));
+        }
 
 
 

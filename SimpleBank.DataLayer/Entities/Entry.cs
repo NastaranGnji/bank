@@ -8,15 +8,14 @@ using System.Threading.Tasks;
 
 namespace SimpleBank.DataLayer.Entities
 {
-    public class Entry
+    public class Entry:DataAccessBaseEntity
     {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public long Id { get; set; }
+        //[Key]
+        //[DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        //public long Id { get; set; }
         public long AccountId { get; set; } 
         public long Amount { get; set; }
         public DateTime CreatedAt { get; set; }
-        public bool IsDelete { get; set; } = false;
         // Relation
         public Account Account { get; set; } = null!;
     }

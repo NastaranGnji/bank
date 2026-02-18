@@ -30,7 +30,8 @@ namespace SimpleBank.Test
         private AccountController _accountControllerMock;
         private AccountController _accountController;
         private SimpleBankContext _context;
-
+        private Mock<IRepository<User>> _repositoryMock;
+    
         [TestInitialize]
         public void Setup()
         {
@@ -44,7 +45,9 @@ namespace SimpleBank.Test
 
             _context = new SimpleBankContext(options);
             _accountService = new AccountService(_context);
-            _userService = new UserService(_context);
+            // _userService = new UserService(_context);
+            _repositoryMock = new Mock<IRepository<User>>();
+            _userService = new UserService(_repositoryMock.Object);
             _mockAccountService = new Mock<IAccountService>();
             _mockUserService = new Mock<IUserService>();
             _accountControllerMock = new AccountController(_mockAccountService.Object, _mockUserService.Object);
