@@ -5,10 +5,11 @@ using SimpleBank.DataLayer.Entities.User;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq;
+using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
-using System.Linq;
 
 
 namespace SimpleBank.Service.Services.Interface
@@ -100,14 +101,32 @@ namespace SimpleBank.Service.Services.Interface
 
 
 
-
         private string GenerateCardNumber()
         {
-            return Guid.NewGuid()
-                .ToString("N")
-                .Substring(0, 12)
-                .ToUpper();
+            string cardNumber;
+
+            do
+            {
+                var guidBytes = Guid.NewGuid().ToByteArray();
+                var bigInt = System.Numerics.BigInteger.Abs(
+                             new System.Numerics.BigInteger(guidBytes));
+
+                var number = bigInt % 1_000_000_000_000; 
+                cardNumber = number.ToString("D12");
+
+            } while (_accountRepository.Entities
+                       .Any(a => a.CardNumber == cardNumber));
+
+            return cardNumber;
         }
+
+        //private string GenerateCardNumber()
+        //{
+        //    return Guid.NewGuid()
+        //        .ToString("N")
+        //        .Substring(0, 12)
+        //        .ToUpper();
+        //}
 
         #endregion
         #region My Service

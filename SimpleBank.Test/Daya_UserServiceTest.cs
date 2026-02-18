@@ -25,22 +25,20 @@ public class Daya_UserServiceTest
         _userService = new UserService(_userRepositoryMock.Object, _accountRepositoryMock.Object);
     
     }
-    private Mock<DbSet<User>> CreateDbSetMock()
+    private Mock<DbSet<Account>> CreateDbSetMock()
     {
-        var elements = new List<User> {
-            new User() { Id = 1, UserName = "NastaranGanji" , Password="123456",CreatedAt=DateTime.Now ,ModifiedDate=DateTime.Now,IsDelete=false} ,
-            new User() { Id = 2, UserName = "NoraAsqari" , Password="741852",CreatedAt=DateTime.Now ,ModifiedDate=DateTime.Now,IsDelete=false} ,
-            new User() { Id = 3, UserName = "NegarMohammadi" , Password="369258",CreatedAt=DateTime.Now ,ModifiedDate=DateTime.Now,IsDelete=false} ,
-            new User() { Id = 4, UserName = "AliBarzegar" , Password="123987",CreatedAt=DateTime.Now ,ModifiedDate=DateTime.Now,IsDelete=true} ,
-        }.AsQueryable();
+        var elements = new List<Account> {
+            new Account() { Id = 1, OwnerId = 5, CardNumber = "183075302306", Balance = 300000000, Currency = "ریال", CreatedAt = DateTime.Now, IsDelete = false },
+            new Account() { Id = 2, OwnerId = 4, CardNumber = "201232367646", Balance = 4500000000, Currency = "$", CreatedAt = DateTime.Now, IsDelete = false },
+            new Account() { Id = 3, OwnerId = 1, CardNumber = "609818818831", Balance = 4500000000, Currency = "$", CreatedAt = DateTime.Now, IsDelete = true }
+    }.AsQueryable();
 
         var queryable = elements.AsQueryable();
-        var dbSetMock = new Mock<DbSet<User>>();
-
-        //dbSetMock.As<IQueryable<User>>().Setup(m => m.Provider).Returns(queryable.Provider);
-        //dbSetMock.As<IQueryable<User>>().Setup(m => m.Expression).Returns(queryable.Expression);
-        //dbSetMock.As<IQueryable<User>>().Setup(m => m.ElementType).Returns(queryable.ElementType);
-        //dbSetMock.As<IQueryable<User>>().Setup(m => m.GetEnumerator()).Returns(queryable.GetEnumerator());
+        var dbSetMock = new Mock<DbSet<Account>>();
+        dbSetMock.As<IQueryable<Account>>().Setup(m => m.Provider).Returns(queryable.Provider);
+        dbSetMock.As<IQueryable<Account>>().Setup(m => m.Expression).Returns(queryable.Expression);
+        dbSetMock.As<IQueryable<Account>>().Setup(m => m.ElementType).Returns(queryable.ElementType);
+        dbSetMock.As<IQueryable<Account>>().Setup(m => m.GetEnumerator()).Returns(queryable.GetEnumerator());
 
         return dbSetMock;
     }
@@ -53,6 +51,7 @@ public class Daya_UserServiceTest
         // Arrange
         var user = new User { Id = 0, UserName = "NastaranEbrahimzadeh" , Password="123456",CreatedAt=DateTime.Now ,ModifiedDate=DateTime.Now,IsDelete=false};
         var dbSetMock = CreateDbSetMock();
+        _accountRepositoryMock.Setup(r => r.Entities).Returns(dbSetMock.Object);
         _userRepositoryMock.Setup(r => r.Any(It.IsAny<Expression<Func<User, bool>>>())).Returns(false);
         var userService = new UserService(_userRepositoryMock.Object, _accountRepositoryMock.Object);
         // Act

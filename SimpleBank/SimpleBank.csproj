@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="Areas\Transfers\Controllers\" />
     <Folder Include="Areas\Transfers\Data\" />
     <Folder Include="Areas\Transfers\Models\" />
     <Folder Include="Areas\Transfers\Views\" />
