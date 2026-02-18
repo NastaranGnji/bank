@@ -54,7 +54,7 @@ namespace SimpleBank.Test
             );
             var accounts = new List<Account>
     {
-         new Account() { Id = 1, OwnerId = 2, CardNumber = "58921011", Balance = 300, Currency = "ریال", CreatedAt = DateTime.Now, IsDelete = false },
+         new Account() { Id = 1, OwnerId = 2, CardNumber = "58921011", Balance = 3000, Currency = "ریال", CreatedAt = DateTime.Now, IsDelete = false },
             new Account() { Id = 2, OwnerId =1, CardNumber = "709415", Balance = 2000, Currency = "ریال", CreatedAt = DateTime.Now, IsDelete = false }
 
         };
@@ -110,10 +110,11 @@ namespace SimpleBank.Test
                 Amount = 500,
                 CreatedAt = DateTime.Now
             };
-
-            _mockTransferService
-                .Setup(s => s.GetById(transferId))
-                .Returns(transfer);
+            _context.Transfers.Add(transfer);
+            _context.SaveChanges();
+            //_mockTransferService
+            //    .Setup(s => s.GetById(transferId))
+            //    .Returns(transfer);
 
             // Act
             var result = _transferController.GetById(transferId) as OkObjectResult;

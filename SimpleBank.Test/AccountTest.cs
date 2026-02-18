@@ -31,6 +31,7 @@ namespace SimpleBank.Test
         private AccountController _accountController;
         private SimpleBankContext _context;
         private Mock<IRepository<User>> _repositoryMock;
+        private Mock<IRepository<Account>> _accountRepositorMock;
     
         [TestInitialize]
         public void Setup()
@@ -47,7 +48,8 @@ namespace SimpleBank.Test
             _accountService = new AccountService(_context);
             // _userService = new UserService(_context);
             _repositoryMock = new Mock<IRepository<User>>();
-            _userService = new UserService(_repositoryMock.Object);
+            _accountRepositorMock = new Mock<IRepository<Account>>();
+            _userService = new UserService(_repositoryMock.Object, _accountRepositorMock.Object);
             _mockAccountService = new Mock<IAccountService>();
             _mockUserService = new Mock<IUserService>();
             _accountControllerMock = new AccountController(_mockAccountService.Object, _mockUserService.Object);
@@ -60,35 +62,41 @@ namespace SimpleBank.Test
         [TestMethod]
         public void CreateAccountService_Test()
         {
-           // _context.Users.AddRange(
-           //    new User { Id = 1, UserName = "existingUser1", Password = "123", CreatedAt = DateTime.Now, ModifiedDate = DateTime.Now, IsDelete = false },
-           //    new User { Id = 2, UserName = "existingUser2", Password = "123", CreatedAt = DateTime.Now, ModifiedDate = DateTime.Now, IsDelete = false }
-           //);
-           // _context.SaveChanges();
-            // Arrange
-            var account=new Account() { Id=0,
-                OwnerId=6,
-                CardNumber="58921011",
+            _context.Users.AddRange(
+                new User { Id = 1, UserName = "existingUser1",Password="123456" },
+                new User { Id = 2, UserName = "existingUser2", Password = "123456" }
+            );
+            _context.SaveChanges();
+
+            var account = new Account()
+            {
+                OwnerId = 1,
+                CardNumber = "58921011",
                 Balance = 10,
                 Currency = "ریال",
                 CreatedAt = DateTime.Now,
                 IsDelete = false,
             };
-         
-            //act
-            var result = _accountController.CreateAccount(account);
-         
-            //Aaaert
-         
-                var resultOkObject = result as OkObjectResult;
-                var resultValue = resultOkObject.Value as ActionResultDtoViewModel;
+
+            var userRepository = new Repository<User>(_context);
+            var accountRepository = new Repository<Account>(_context);
+            var userService = new UserService(userRepository,accountRepository);
+            var controller = new AccountController(_accountService, userService); 
+
+            // Act
+            var result = controller.CreateAccount(account);
+
+            // Assert
+            var resultOkObject = result as OkObjectResult;
+            var resultValue = resultOkObject.Value as ActionResultDtoViewModel;
+
             Assert.IsNotNull(resultValue);
             Assert.IsTrue(resultValue.IsSuccess);
-            Assert.AreEqual(resultValue.Message, "اطلاعات با موفقیت ذخیره شد");
-            ///
+            Assert.AreEqual("اطلاعات با موفقیت ذخیره شد", resultValue.Message);
+
+            // تست کاربر ناموجود
             var accountWithoutUser = new Account()
             {
-                Id = 0,
                 OwnerId = 10,
                 CardNumber = "58921011",
                 Balance = 10,
@@ -96,16 +104,15 @@ namespace SimpleBank.Test
                 CreatedAt = DateTime.Now,
                 IsDelete = false,
             };
-            //act
-           
-            var result2 = _accountController.CreateAccount(accountWithoutUser);
-            var result2OkObjectResult = result2 as OkObjectResult;
-            var resultValue2 = result2OkObjectResult.Value as ActionResultDtoViewModel;
-            //Assert
-            Assert.IsNotNull (resultValue2);
-            Assert.IsFalse (resultValue2.IsSuccess);
-            Assert.AreEqual ("یوزر ثبت نشده است.",resultValue2.Message);
+
+            var result2 = controller.CreateAccount(accountWithoutUser);
+            var resultValue2 = (result2 as OkObjectResult).Value as ActionResultDtoViewModel;
+
+            Assert.IsNotNull(resultValue2);
+            Assert.IsFalse(resultValue2.IsSuccess);
+            Assert.AreEqual("یوزر ثبت نشده است.", resultValue2.Message);
         }
+
 
         [TestMethod]
         public void CreateAccountErrorService_Test()
@@ -177,7 +184,7 @@ namespace SimpleBank.Test
             new Account() { Id = 1, OwnerId = 5, CardNumber = "58921011", Balance = 10, Currency = "ریال", CreatedAt = DateTime.Now, IsDelete = false },
             new Account() { Id = 2, OwnerId = 4, CardNumber = "709415", Balance = 45, Currency = "$", CreatedAt = DateTime.Now, IsDelete = false });
             _context.SaveChanges();
-            var accountId = 2;
+            long accountId = 2;
             try
             {
                 //act
@@ -191,7 +198,7 @@ namespace SimpleBank.Test
                 Assert.AreEqual(resultValue.Message, "اطلاعات با موفقیت حذف شد");
             
                 var dbAccounts = _context.Accounts.Find(accountId);
-                Assert.AreEqual(null, dbAccounts);
+                Assert.AreEqual(true, dbAccounts.IsDelete);
             }
             catch (Exception ex)
             {

@@ -5,6 +5,7 @@ using Microsoft.Testing.Platform.Extensions.Messages;
 using Moq;
 using SimpleBank.Areas.User.Controllers;
 using SimpleBank.DataLayer.Context;
+using SimpleBank.DataLayer.Entities;
 using SimpleBank.DataLayer.Entities.User;
 using SimpleBank.Service.Services;
 using SimpleBank.Service.Services.Interface;
@@ -29,6 +30,7 @@ namespace SimpleBank.Test
         private Mock<IUserService> _userServiceMock; 
         private UserController _controller;
         private Mock<IRepository<User>> _repositoryMock;
+        private Mock<IRepository<Account>> _accountRepositoryMock;
         private UserService _userService;
         [TestInitialize]
         public void Setup()
@@ -41,8 +43,9 @@ namespace SimpleBank.Test
 
             _context = new SimpleBankContext(options);
             _repositoryMock = new Mock<IRepository<User>>();
+            _accountRepositoryMock = new Mock<IRepository<Account>>();
 
-            _userService = new UserService(_repositoryMock.Object);
+            _userService = new UserService(_repositoryMock.Object, _accountRepositoryMock.Object);
         }
         //    // ------------------------- // 1️⃣ ModelState نامعتبر // -------------------------
         [TestMethod]
@@ -87,7 +90,7 @@ namespace SimpleBank.Test
             _repositoryMock = new Mock<IRepository<User>>();
 
             // سرویس واقعی با Repository Mock
-            _userService = new UserService(_repositoryMock.Object);
+            _userService = new UserService(_repositoryMock.Object, _accountRepositoryMock.Object);
             var controller = new UserController(_userService);
 
             var user = new User()
