@@ -2,6 +2,8 @@
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using SimpleBank.DataLayer.Context;
 using SimpleBank.DataLayer.Entities;
+using SimpleBank.Service.Enums;
+using SimpleBank.Service.ViewModel;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,157 +14,73 @@ namespace SimpleBank.Service.Services.Interface
 {
     public interface ITransferService
     {
-        public List<Transfer> GetAll();
-        public Transfer GetById(long id);
-        public Transfer CreateTransfer(long fromAccountId, long toAccountId, long amount);
-        public Transfer UpdateTransfer(long transferId, long newAmount);
-        public void CancelTransfer(long transferId);
+        ActionResultDtoViewModel CreateTransfer(string toCardNumber, long fromAccountId, long amount);
+
+
 
     }
     public class TransferService : ITransferService
     {
-        private SimpleBankContext _context;
 
-        public TransferService(SimpleBankContext context)
+        private readonly IRepository<Account> _accountRepository;
+        private readonly IRepository<Transfer> _transferRepository;
+
+        public TransferService(
+            IRepository<Account> accountRepository,
+            IRepository<Transfer> transferRepository)
         {
-            _context = context;
+            _accountRepository = accountRepository;
+            _transferRepository = transferRepository;
         }
-      
-        public Transfer CreateTransfer(long fromAccountId, long toAccountId, long amount)
+
+    
+        public ActionResultDtoViewModel CreateTransfer(string toCardNumber, long fromAccountId, long amount)
         {
-            if (fromAccountId == toAccountId)
-                throw new InvalidOperationException("حساب مبدا و مقصد نباید یکسان باشند.");
+            if (amount <= 0)
+                return new ActionResultDtoViewModel() { IsSuccess = false, Message = "مبلغ باید بزرگتر از صفر باشد" };
 
-            var from = _context.Accounts.Find(fromAccountId);
-            var to = _context.Accounts.Find(toAccountId);
+            var fromAccount = _accountRepository.Entities
+                .FirstOrDefault(a => a.Id == fromAccountId && !a.IsDelete);
 
-            if (from == null || to == null)
-                throw new KeyNotFoundException("حساب پیدا نشد.");
+            if (fromAccount == null)
+                return new ActionResultDtoViewModel() { IsSuccess = false, Message = "حساب مبدا پیدا نشد" };
 
-            if (from.Balance < amount)
-                throw new InvalidOperationException("موجودی کافی نیست.");
+            var toAccount = _accountRepository.Entities
+                .FirstOrDefault(a => a.CardNumber == toCardNumber && !a.IsDelete);
 
-            // بروزرسانی موجودی
-            from.Balance -= amount;
-            to.Balance += amount;
+            if (toAccount == null)
+                return new ActionResultDtoViewModel() { IsSuccess = false, Message = "حساب مقصد پیدا نشد" };
+
+            if (toAccount.Id == fromAccount.Id)
+                return new ActionResultDtoViewModel() { IsSuccess = false, Message = "حساب مبدا و مقصد نمیتواند مشابه باشد" };
+
+            var pendingAmount = _transferRepository.Entities
+                .Where(t => t.FromAccountId == fromAccountId && !t.IsDelete  &&
+                            t.Status == (int)TransferStatusEnum.InitialApproval)
+                .Sum(t => (long?)t.Amount) ?? 0;
+
+            var availableBalance = fromAccount.Balance - pendingAmount;
+
+            if (availableBalance < amount)
+                return new ActionResultDtoViewModel() { IsSuccess = false, Message = "موجودی کافی نیست" }; 
 
             var transfer = new Transfer
             {
-                FromAccountId = fromAccountId,
-                ToAccountId = toAccountId,
+                FromAccountId = fromAccount.Id,
+                ToAccountId = toAccount.Id,
                 Amount = amount,
+                Status = (int)TransferStatusEnum.InitialApproval,
                 CreatedAt = DateTime.Now,
-                IsDelete = false
+                IsDelete=false,
+                ModifiedDate= DateTime.Now,
             };
 
-            _context.Transfers.Add(transfer);
+            _transferRepository.Add(transfer);
+            _transferRepository.SaveChanges();
 
-
-            #region Entry
-            // ایجاد Entry ها
-            _context.Entries.Add(new Entry
-            {
-                AccountId = fromAccountId,
-                Amount = -amount,
-                CreatedAt = DateTime.Now,
-                IsDelete = false
-            });
-            _context.Entries.Add(new Entry
-            {
-                AccountId = toAccountId,
-                Amount = amount,
-                IsDelete = false,
-                CreatedAt = DateTime.Now
-            });
-            #endregion
-            _context.SaveChanges();
-
-            return transfer;
+            return new ActionResultDtoViewModel() { IsSuccess = true, Message = "انتقال ثبت شد و در انتظار تایید نهایی است" }; ;
         }
 
-        public List<Transfer> GetAll() => _context.Transfers.Include(t => t.FromAccount).Include(t => t.ToAccount).ToList();
-
-
-        public Transfer UpdateTransfer(long transferId, long newAmount)
-        {
-            var transfer = _context.Transfers.Find(transferId);
-            if (transfer == null || transfer.IsDelete)
-                throw new KeyNotFoundException("تراکنش پیدا نشد");
-
-            var from = _context.Accounts.Find(transfer.FromAccountId);
-            var to = _context.Accounts.Find(transfer.ToAccountId);
-
-            //  تراکنش قبلی
-            from.Balance += transfer.Amount;
-            to.Balance -= transfer.Amount;
-
-            // Remove old entries
-            var oldEntries = _context.Entries
-                .Where(e => e.AccountId == from.Id || e.AccountId == to.Id)
-                .Where(e =>  e.CreatedAt == transfer.CreatedAt)
-                .ToList();
-            _context.Entries.RemoveRange(oldEntries);
-
-            // 
-            if (from.Balance < newAmount)
-                throw new InvalidOperationException("موجودی کافی نیست");
-
-            from.Balance -= newAmount;
-            to.Balance += newAmount;
-            transfer.Amount = newAmount;
-            transfer.CreatedAt = DateTime.Now;
-
-            // 
-            _context.Entries.Add(new Entry
-            {
-                AccountId = from.Id,
-                Amount = -newAmount,
-                CreatedAt = transfer.CreatedAt
-            });
-            _context.Entries.Add(new Entry
-            {
-                AccountId = to.Id,
-                Amount = newAmount,
-                CreatedAt = transfer.CreatedAt
-            });
-
-            _context.SaveChanges();
-            return transfer;
-        }
-        public void CancelTransfer(long transferId)
-        {
-            var transfer = _context.Transfers.Find(transferId);
-            if (transfer == null || transfer.IsDelete)
-                throw new KeyNotFoundException("تراکنش پیدا نشد");
-
-            var from = _context.Accounts.Find(transfer.FromAccountId);
-            var to = _context.Accounts.Find(transfer.ToAccountId);
-
-       
-            from.Balance += transfer.Amount;
-            to.Balance -= transfer.Amount;
-
-        
-            transfer.IsDelete = true;
-
-    
-            _context.Entries.Add(new Entry
-            {
-                AccountId = from.Id,
-                Amount = transfer.Amount,
-                CreatedAt = DateTime.Now
-            });
-            _context.Entries.Add(new Entry
-            {
-                AccountId = to.Id,
-                Amount = -transfer.Amount,
-                CreatedAt = DateTime.Now
-            });
-
-            _context.SaveChanges();
-        }
-
-        public Transfer GetById(long id) => _context.Transfers.FirstOrDefault(t => t.Id == id );
 
     }
 }

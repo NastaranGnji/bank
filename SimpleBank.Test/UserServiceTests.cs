@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Moq;
 using NuGet.Protocol.Core.Types;
 using SimpleBank.Areas.User.Controllers;
+using SimpleBank.DataLayer.Entities;
 using SimpleBank.DataLayer.Entities.User;
 using SimpleBank.Service.Services;
 using SimpleBank.Service.Services.Interface;
@@ -14,6 +15,7 @@ namespace SimpleBank.Test;
 public class UserServiceTests
 {
     private Mock<IRepository<User>> _repositoryMock;
+    private Mock<IRepository<Account>> _accountRepositoryMock;
     private UserService _userService;
     private UserController _controller;
 
@@ -21,7 +23,8 @@ public class UserServiceTests
     public void Setup()
     {
         _repositoryMock = new Mock<IRepository<User>>();
-        _userService = new UserService(_repositoryMock.Object);
+        _accountRepositoryMock = new Mock<IRepository<Account>>();
+        _userService = new UserService(_repositoryMock.Object, _accountRepositoryMock.Object);
         _controller = new UserController(_userService);
     }
    
@@ -110,6 +113,7 @@ public class UserServiceTests
         // -------------------------------
 
         var repositoryMock = new Mock<IRepository<User>>();
+       
 
         // تو ریپوزیتوریت هر جا dbset موک 
         //را بگیره
@@ -122,7 +126,7 @@ public class UserServiceTests
         // -------------------------------
         // ایجاد Service واقعی با Repository Mock
         // -------------------------------
-        var userService = new UserService(repositoryMock.Object);
+        var userService = new UserService(repositoryMock.Object, _accountRepositoryMock.Object);
 
         // -------------------------------
         // Act: فراخوانی متد واقعی Service
@@ -167,20 +171,6 @@ public class UserServiceTests
         //act
         var result = _controller.UpdateUser(user) as OkObjectResult;
 
-        //    //var options = new DbContextOptionsBuilder<SimpleBankContext>()
-        //   .UseInMemoryDatabase("TestDb")
-        // .Options;
-        //
-        //     var context = new SimpleBankContext(options);
-        //     context.Users.AddRange(users);
-        //     context.SaveChanges();
-        //
-        //     var repository = new Repository<User>(context);
-        //     var userService = new UserService(repository);
-        //     _controller = new UserController(userService);
-
-        //
-        //
 
 
         Assert.IsNotNull(result);

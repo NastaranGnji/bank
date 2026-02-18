@@ -3,6 +3,7 @@
 using Microsoft.EntityFrameworkCore;
 using SimpleBank.DataLayer;
 using SimpleBank.DataLayer.Context;
+using System.Linq.Expressions;
 
 
 namespace SimpleBank.Service.Services
@@ -30,8 +31,19 @@ namespace SimpleBank.Service.Services
 			if (SaveNow)
 				_context.SaveChanges();
 		}
+        public IQueryable<T> Query()
+        {
+            return _context.Set<T>();
+        }
 
-		public async Task AddAsync(T entity, bool SaveNow = true)
+        public bool Any(Expression<Func<T, bool>> predicate)
+        {
+            return _entity.Any(predicate);
+        }
+
+
+
+        public async Task AddAsync(T entity, bool SaveNow = true)
 		{
 			await _entity.AddAsync(entity);
 			if (SaveNow)

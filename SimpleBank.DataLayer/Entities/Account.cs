@@ -11,7 +11,10 @@ namespace SimpleBank.DataLayer.Entities
     public class Account : DataAccessBaseEntity
     {
 
-        public long OwnerId { get; set; }  // foreign key به User
+        public long OwnerId { get; set; }  //  User
+
+        [Required]
+        [MaxLength(12)]
         public string CardNumber { get; set; } = null!;
         public long Balance { get; set; }
         public string Currency { get; set; } = null!;

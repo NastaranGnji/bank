@@ -1,6 +1,7 @@
 ﻿
 using Microsoft.EntityFrameworkCore;
 using SimpleBank.DataLayer;
+using System.Linq.Expressions;
 
 
 namespace SimpleBank.Service.Services
@@ -11,8 +12,9 @@ namespace SimpleBank.Service.Services
 
 
         #region Sync
+        bool Any(Expression<Func<T, bool>> predicate);
         List<T> GetAllAsNoTracking { get; }
-
+        IQueryable<T> Query();
         List<T> GetAll();
         List<T> GetAllRemoved();
 

@@ -17,7 +17,7 @@ namespace SimpleBank.DataLayer.Entities
         public long ToAccountId { get; set; }    
         public long Amount { get; set; }
         public DateTime CreatedAt { get; set; }
-
+        public int Status { get; set; }
         // Navigation Properties
         public Account FromAccount { get; set; } = null!;
         public Account ToAccount { get; set; } = null!;

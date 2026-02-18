@@ -46,13 +46,14 @@ namespace SimpleBank.Service.Services
             dbAccount.CardNumber = account.CardNumber;
             dbAccount.Balance = account.Balance;
             dbAccount.Currency = account.Currency;
+            dbAccount.IsDelete = account.IsDelete;
             _context.SaveChanges();
         }
         public void Delete(long id)
         {
             var dbAccount = _context.Accounts.Find(id);
             if (dbAccount == null) throw new Exception("Account not found");
-            dbAccount.IsDelete = false;
+            dbAccount.IsDelete = true;
             Update(dbAccount);
         }
     }
