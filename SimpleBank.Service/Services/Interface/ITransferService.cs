@@ -16,7 +16,7 @@ namespace SimpleBank.Service.Services.Interface
     {
         ActionResultDtoViewModel CreateTransfer(string toCardNumber, long fromAccountId, long amount);
 
-
+        public ReportViewModel GetTransferById(long transferId);
 
     }
     public class TransferService : ITransferService
@@ -80,7 +80,24 @@ namespace SimpleBank.Service.Services.Interface
 
             return new ActionResultDtoViewModel() { IsSuccess = true, Message = "انتقال ثبت شد و در انتظار تایید نهایی است" }; ;
         }
+        public ReportViewModel GetTransferById(long transferId)
+        {
+            var transfer = _transferRepository.Entities
+                .FirstOrDefault(t => t.Id == transferId && !t.IsDelete);
 
+            if (transfer == null)
+                return null;
+
+            return new ReportViewModel
+            {
+                Id = transfer.Id,
+                Amount = transfer.Amount,
+                TransactionType = transfer.Status == (int)TransferStatusEnum.FinalApproval ? "برداشت" : "بلوکه شده",
+                CardNumber = transfer.FromAccount?.CardNumber ?? transfer.FromAccountId.ToString(),
+                RelatedCardNumber = transfer.ToAccount?.CardNumber ?? transfer.ToAccountId.ToString(),
+                CurrentBalance = transfer.FromAccount?.Balance ?? 0
+            };
+        }
 
     }
 }

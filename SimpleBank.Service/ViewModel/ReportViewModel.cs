@@ -9,6 +9,7 @@ namespace SimpleBank.Service.ViewModel
     public class ReportViewModel
     {
         public string CardNumber { get; set; } = null!;
+        public long Id { get; set; }
         public long CurrentBalance { get; set; }
         public DateTime TransactionDate { get; set; }
         public string TransactionType { get; set; } = null!; 

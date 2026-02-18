@@ -40,6 +40,7 @@ public class Daya_TransferServiceTest
 
         return dbSetMock;
     }
+
     private Mock<DbSet<Transfer>> CreateDbSetMockTransfer()
     {
         var elements = new List<Transfer> {
@@ -127,6 +128,43 @@ public class Daya_TransferServiceTest
         Assert.AreEqual("حساب مبدا و مقصد نمیتواند مشابه باشد", result.Message);
         _transferRepositoryMock.Verify(r => r.Add(It.IsAny<Transfer>()), Times.Never);
         _transferRepositoryMock.Verify(r => r.SaveChanges(), Times.Never);
+
+    }
+
+    [TestMethod]
+    public void GetById_ValidTest()
+    {
+
+        // Arrange
+        long transferId = 2;
+     
+        var dbSetMockTransfer = CreateDbSetMockTransfer();
+        _transferRepositoryMock.Setup(r => r.Entities).Returns(dbSetMockTransfer.Object);
+
+        // Act
+        var result = _transferService.GetTransferById(transferId);
+
+        // Assert
+        Assert.IsNotNull(result);
+        
+        Assert.AreEqual(result.Id, transferId);
+
+    }
+    [TestMethod]
+    public void GetById_InvalidTest()
+    {
+
+        // Arrange
+        long transferId = 87;
+
+        var dbSetMockTransfer = CreateDbSetMockTransfer();
+        _transferRepositoryMock.Setup(r => r.Entities).Returns(dbSetMockTransfer.Object);
+
+        // Act
+        var result = _transferService.GetTransferById(transferId);
+
+        // Assert
+        Assert.IsNull(result);
 
     }
 }
