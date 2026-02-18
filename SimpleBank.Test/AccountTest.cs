@@ -23,9 +23,9 @@ namespace SimpleBank.Test
     public class AccountTest
     {
         #region Constractor
-        private AccountService _accountService;
+        private Service.Services.AccountService _accountService;
         private UserService _userService;
-        private Mock<IAccountService> _mockAccountService;
+        private Mock<Service.Services.IAccountService> _mockAccountService;
         private Mock<IUserService> _mockUserService;
         private AccountController _accountControllerMock;
         private AccountController _accountController;
@@ -45,12 +45,12 @@ namespace SimpleBank.Test
                 .Options;
 
             _context = new SimpleBankContext(options);
-            _accountService = new AccountService(_context);
+            _accountService = new Service.Services.AccountService(_context);
             // _userService = new UserService(_context);
             _repositoryMock = new Mock<IRepository<User>>();
             _accountRepositorMock = new Mock<IRepository<Account>>();
             _userService = new UserService(_repositoryMock.Object, _accountRepositorMock.Object);
-            _mockAccountService = new Mock<IAccountService>();
+            _mockAccountService = new Mock<Service.Services.IAccountService>();
             _mockUserService = new Mock<IUserService>();
             _accountControllerMock = new AccountController(_mockAccountService.Object, _mockUserService.Object);
             _accountController = new AccountController(_accountService,_userService);

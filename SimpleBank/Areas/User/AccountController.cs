@@ -10,9 +10,9 @@ namespace SimpleBank.Areas.User
     public class AccountController : Controller
     {
        
-        private IAccountService _accountService;
+        private Service.Services.IAccountService _accountService;
         private IUserService _userService;
-        public AccountController( IAccountService accountService, IUserService userService)
+        public AccountController( Service.Services.IAccountService accountService, IUserService userService)
         {
           
             _accountService = accountService;
