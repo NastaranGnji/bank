@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Hangfire;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using SimpleBank.DataLayer.Context;
@@ -17,6 +18,12 @@ builder.Services.AddDbContext<SimpleBankContext>(options =>
     ));
 #region
 // Service
+builder.Services.AddScoped<ITransferService, TransferService>();
+builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IEntryService, EntryService>();
+
 builder.Services.AddTransient<IUserService, UserService>();
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 // Repository (Generic)
@@ -44,10 +51,33 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 #endregion
+#region Hangfire
+// Hangfire config
+builder.Services.AddHangfire(config =>
+    config.UseSqlServerStorage(builder.Configuration.GetConnectionString("SimpleBankConnectionString"))
+);
 
-
+builder.Services.AddHangfireServer();
+#endregion
 var app = builder.Build();
+#region Hangfire
+app.UseHangfireDashboard();
+RecurringJob.AddOrUpdate<FinalizeTransferJob>(
+    "FinalizeTransfers",
+    job => job.Execute(),
+    "0 */6 * * *"
+);
 
+app.UseHttpsRedirection();
+app.UseStaticFiles();
+
+app.UseRouting();
+
+app.UseAuthorization();
+
+app.MapControllers();
+
+#endregion
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {

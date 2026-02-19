@@ -26,6 +26,7 @@ namespace SimpleBank.Service.Services.Interface
             _transferRepository = transferRepository;
         }
 
+
         public List<ReportViewModel> GetAccountTransactions( long accountId, DateTime? from = null,DateTime? to = null)
         {
             var account = _accountRepository.Entities.FirstOrDefault(a => a.Id == accountId && !a.IsDelete);

@@ -20,18 +20,11 @@ namespace SimpleBank.Service.Services.Interface
 
         public bool RegisterUser(User model);
         public string HashPassword(string password);
+        public string GenerateCardNumber();
         #endregion
 
 
-        #region My Service
-        public List<User> GetAll();
-        public User CreateUser(User model);
-        public  bool IsExistUserName(string userName ,long Id);
-        public void UpdateUser(User user);
-        bool RemoveUser(long id);
-        public User GetById(long id);
-        public User GetUserByUserNameAndPassword(string userName, string pass);
-        #endregion
+  
     }
     public class UserService : IUserService
     {
@@ -101,7 +94,7 @@ namespace SimpleBank.Service.Services.Interface
 
 
 
-        private string GenerateCardNumber()
+        public string GenerateCardNumber()
         {
             string cardNumber;
 
@@ -129,19 +122,8 @@ namespace SimpleBank.Service.Services.Interface
         //}
 
         #endregion
-        #region My Service
-        public User CreateUser(User model)
-        {
-            if (!IsExistUserName(model.UserName,0))
-            {
-                model.Password = HashPassword(model.Password);
-                _userRepository.Add(model);
-                _userRepository.SaveChanges();
-                return model;
-            }
-            return null;
-        }
-
+       
+    
         public string HashPassword(string password)
         {
             using (var sha256 = SHA256.Create())
@@ -152,58 +134,5 @@ namespace SimpleBank.Service.Services.Interface
             }
         }
 
-        public List<User> GetAll()
-        {
-
-            return _userRepository.Entities.ToList();
-        }
-
-        public virtual bool IsExistUserName(string userName, long id)
-        {
-            if (id == 0)
-                return _userRepository.Entities.Where(a => a.UserName == userName).Any();
-
-            var user = _userRepository.Entities.Where(a => a.UserName == userName).FirstOrDefault();
-            if (user == null || (user != null && id == user.Id))
-                return false;
-
-            return true;
-        }
-
-        public User GetUserByUserNameAndPassword(string userName , string pass)
-
-        {
-            string hashPassword = HashPassword(pass);
-            return _userRepository.Entities.Where(a => a.UserName == userName && a.Password== hashPassword).FirstOrDefault();
-        }
-        public User GetById(long id)
-        {
-            return _userRepository.Entities.Where(a => a.Id == id ).FirstOrDefault();
-        }
-        public virtual void UpdateUser(User user)
-        {
-            if(!IsExistUserName(user.UserName,user.Id)) {
-                var tracked = _userRepository.Entities
-    .FirstOrDefault(e => e.Id == user.Id);
-                if (tracked != null) { 
-                tracked.UserName = user.UserName;
-                tracked.ModifiedDate =DateTime.Now;
-                tracked.IsDelete = user.IsDelete;
-                _userRepository.Entities.Update(user);
-                _userRepository.SaveChanges();
-                }
-            }
-        }
-        public bool RemoveUser(long id)
-        {
-            var user = GetById( id);
-            if (user == null)
-            { return false; }
-                user.IsDelete = true;
-                UpdateUser(user);
-                return true;
-            
-        }
-        #endregion
     }
 }
