@@ -1,6 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Moq;
-using SimpleBank.Areas.User.Controllers;
 using SimpleBank.DataLayer.Entities;
 using SimpleBank.DataLayer.Entities.User;
 using SimpleBank.Service.Services;
