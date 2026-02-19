@@ -17,6 +17,7 @@ namespace SimpleBank.Service.Services.Interface
         ActionResultDtoViewModel CreateTransfer(string toCardNumber, long fromAccountId, long amount);
 
         public ReportViewModel GetTransferById(long transferId);
+        public void FinalizePendingTransfers();
 
     }
     public class TransferService : ITransferService
@@ -97,6 +98,47 @@ namespace SimpleBank.Service.Services.Interface
                 RelatedCardNumber = transfer.ToAccount?.CardNumber ?? transfer.ToAccountId.ToString(),
                 CurrentBalance = transfer.FromAccount?.Balance ?? 0
             };
+        }
+        public void FinalizePendingTransfers()
+        {
+            var now = DateTime.Now;
+
+            var pendingTransfers = _transferRepository.Entities
+                .Where(t => !t.IsDelete &&
+                            t.Status == (int)TransferStatusEnum.InitialApproval &&
+                            t.CreatedAt <= now.AddHours(-6))
+                .ToList();
+
+            foreach (var transfer in pendingTransfers)
+            {
+                var fromAccount = _accountRepository.Entities
+                    .FirstOrDefault(a => a.Id == transfer.FromAccountId && !a.IsDelete);
+
+                var toAccount = _accountRepository.Entities
+                    .FirstOrDefault(a => a.Id == transfer.ToAccountId && !a.IsDelete);
+
+                if (fromAccount == null || toAccount == null)
+                    continue; // رد کن
+
+                // کم کردن از مبدا
+                fromAccount.Balance -= transfer.Amount;
+
+                // اضافه کردن به مقصد
+                toAccount.Balance += transfer.Amount;
+
+                // تغییر وضعیت
+                transfer.Status = (int)TransferStatusEnum.FinalApproval;
+                transfer.ModifiedDate = DateTime.Now;
+
+                _accountRepository.Update(fromAccount);
+                _accountRepository.Update(toAccount);
+                _transferRepository.Update(transfer);
+
+        
+            }
+
+            _accountRepository.SaveChanges();
+            _transferRepository.SaveChanges();
         }
 
     }
