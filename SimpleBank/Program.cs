@@ -19,6 +19,10 @@ builder.Services.AddDbContext<SimpleBankContext>(options =>
 #region
 // Service
 builder.Services.AddScoped<ITransferService, TransferService>();
+builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IEntryService, EntryService>();
 
 builder.Services.AddTransient<IUserService, UserService>();
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));

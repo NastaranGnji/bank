@@ -16,7 +16,7 @@ namespace SimpleBank.Service.Services.Interface
         public ActionResultDtoViewModel CreateEntryByType(long accountId, long amount , EntryTypeEnum Type);
     
     }
-    public class EntryService
+    public class EntryService : IEntryService
     {
         private readonly IRepository<Account> _accountRepository;
         private readonly IRepository<Entry> _entryRepository;

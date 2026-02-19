@@ -103,13 +103,14 @@ namespace SimpleBank.Service.Services.Interface
         public void FinalizePendingTransfers()
         {
             var now = DateTime.Now;
+            bool anyUpdated = false;
 
             var pendingTransfers = _transferRepository.Entities
-           .Where(t => !t.IsDelete &&
-                       t.Status == (int)TransferStatusEnum.InitialApproval &&
-                       t.CreatedAt >= now.AddHours(-6) &&
-                       t.CreatedAt <= now)
-           .ToList();
+               .Where(t => !t.IsDelete &&
+                           t.Status == (int)TransferStatusEnum.InitialApproval &&
+                           t.CreatedAt >= now.AddHours(-6) &&
+                           t.CreatedAt <= now)
+               .ToList();
 
             foreach (var transfer in pendingTransfers)
             {
@@ -122,7 +123,6 @@ namespace SimpleBank.Service.Services.Interface
                 if (fromAccount == null || toAccount == null)
                     continue;
 
-              
                 if (fromAccount.Balance < transfer.Amount)
                     continue;
 
@@ -137,10 +137,15 @@ namespace SimpleBank.Service.Services.Interface
                 _accountRepository.Update(fromAccount);
                 _accountRepository.Update(toAccount);
                 _transferRepository.Update(transfer);
+
+                anyUpdated = true; 
             }
 
-            _accountRepository.SaveChanges();
-            _transferRepository.SaveChanges();
+            if (anyUpdated)
+            {
+                _accountRepository.SaveChanges();
+                _transferRepository.SaveChanges();
+            }
         }
 
 
