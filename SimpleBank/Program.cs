@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 using SimpleBank.DataLayer.Context;
 using SimpleBank.Service.Services;
 using SimpleBank.Service.Services.Interface;
@@ -59,6 +60,26 @@ builder.Services.AddHangfire(config =>
 
 builder.Services.AddHangfireServer();
 #endregion
+
+#region swagger
+
+//builder.Services.AddSwaggerGen(c =>
+//{
+//    c.SwaggerDoc("v1", new OpenApiInfo
+//    {
+//        Title = "SimpleBank",
+//        Version = "v1"
+//    });
+
+//});
+builder.Services.AddSwaggerGen(options =>
+{
+    var xmlFilename = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFilename);
+
+    options.IncludeXmlComments(xmlPath);
+});
+#endregion
 var app = builder.Build();
 #region Hangfire
 app.UseHangfireDashboard();
@@ -77,6 +98,13 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+#endregion
+#region swagger
+app.UseSwagger();
+app.UseSwaggerUI(c =>
+{
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "My First Swagger");
+});
 #endregion
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
