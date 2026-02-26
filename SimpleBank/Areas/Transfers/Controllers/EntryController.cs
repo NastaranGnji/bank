@@ -1,13 +1,17 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SimpleBank.Extensions;
 using SimpleBank.Service.Enums;
 using SimpleBank.Service.Services.Interface;
 using SimpleBank.Service.ViewModel;
 using Swashbuckle.AspNetCore.Annotations;
+using System.Security.Claims;
 
 namespace SimpleBank.Areas.Transfers.Controllers
 {
 	[Area("Transfers")]
-	public class EntryController : Controller
+    [Authorize]
+    public class EntryController : Controller
 	{
 		private readonly IEntryService _entryService;
 		private readonly IAccountService _accountService;
@@ -17,10 +21,10 @@ namespace SimpleBank.Areas.Transfers.Controllers
 			_entryService = entryService;
 			_accountService = accountService;
 		}
-		public IActionResult Index()
-		{
-			return View();
-		}
+		//public IActionResult Index()
+		//{
+		//	return View();
+		//}
 
 
 		/// <summary>
@@ -34,12 +38,20 @@ namespace SimpleBank.Areas.Transfers.Controllers
 		[SwaggerOperation(Summary = "ایجاد تراکنش", Description = "امکان واریز یا برداشت از حساب کاربر")]
 		[SwaggerResponse(200, "عملیات موفق", typeof(ActionResultDtoViewModel))]
 		[SwaggerResponse(400, "خطا در ورودی")]
-		public IActionResult CreateEntry(long accountId, long amount, EntryTypeEnum type)
+        [Authorize]
+        public IActionResult CreateEntry(long? accountId, long amount, EntryTypeEnum type)
 		{
-			if (!ModelState.IsValid)
+            var userId = User.GetUserId();
+            if (userId == null) return Unauthorized();
+            if (accountId == null || accountId == 0) { 
+                accountId = _accountService.GetAccountIdByUserId(userId.Value)??0;
+            if (accountId == null)
+                return NotFound("اکانت پیدا نشد");
+            }
+            if (!ModelState.IsValid)
 				return BadRequest(ModelState);
 
-			var result = _entryService.CreateEntryByType(accountId, amount, type);
+			var result = _entryService.CreateEntryByType(accountId??0, amount, type);
 
 			if (!result.IsSuccess)
 				return BadRequest(result);
