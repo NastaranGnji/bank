@@ -1,9 +1,19 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.VisualStudio.TestPlatform.TestHost;
 using Moq;
 using SimpleBank.Areas.User.Controllers;
 using SimpleBank.Areas.User.Models;
 using SimpleBank.Service.Services.Interface;
 using SimpleBank.Service.ViewModel;
+using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Security.Claims;
+using System.Text;
+using System.Text.Json;
 
 namespace SimpleBank.Test;
 
@@ -20,59 +30,71 @@ public class AccountControllerTests
 		_accountServiceMock = new Mock<IAccountService>();
 		_accountController = new AccountController( _accountServiceMock.Object, _userServiceMock.Object);
 	}
-	[TestMethod]
-	public void ChangeCardNumber_Valid()
-	{
-		// Arrange
-		long accountId = 1;
-		var ReturnModel = new ActionResultDtoViewModel
-		{
-			IsSuccess = true,
-			Message = "183075302306"
-		};
+ 
+        [TestMethod]
+        public void ChangeCardNumber_UserValid()
+        {
+            // Arrange
+            var userId = "1";
+            var accountId = 10;
 
-		_accountServiceMock.Setup(s => s.ChangeCardNumber(accountId)).Returns(ReturnModel);
+            var claims = new List<Claim>
+        {
+            new Claim(ClaimTypes.NameIdentifier, userId)
+        };
 
-		// Act
-		var result = _accountController.ChangeCardNumber(accountId) as OkObjectResult;
+            var identity = new ClaimsIdentity(claims, "TestAuth");
+            var user = new ClaimsPrincipal(identity);
 
-		// Assert
-		Assert.IsNotNull(result);
-		Assert.AreEqual(200, result.StatusCode);
+        _accountController.ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = user }
+            };
 
-		var resultVal = result.Value as ActionResultDtoViewModel;
-		Assert.IsNotNull(resultVal);
-		Assert.IsTrue(resultVal.IsSuccess);
-		Assert.AreEqual(12, resultVal.Message.Length); 
+            _accountServiceMock
+                .Setup(s => s.GetAccountIdByUserId(1))
+                .Returns(accountId);
 
-		_accountServiceMock.Verify(s => s.ChangeCardNumber(accountId), Times.Once);
-	}
-	[TestMethod]
-	public void ChangeCardNumber_InValid()
-	{
-		// Arrange
-		long accountId = 120;
-		var ReturnModel = new ActionResultDtoViewModel
-		{
-			IsSuccess = false,
-			Message = "حساب کاربری یافت نشد."
-		};
+            _accountServiceMock
+                .Setup(s => s.ChangeCardNumber(accountId))
+                .Returns(new ActionResultDtoViewModel
+                {
+                    IsSuccess = true,
+                    Message = "123456789012"
+                });
 
-		_accountServiceMock.Setup(s => s.ChangeCardNumber(accountId)).Returns(ReturnModel);
+            // Act
+            var result = _accountController.ChangeCardNumber() as OkObjectResult;
 
-		// Act
-		var result = _accountController.ChangeCardNumber(accountId) as NotFoundObjectResult;
+            // Assert
+            Assert.IsNotNull(result);
+            Assert.AreEqual(200, result.StatusCode);
 
-		// Assert
-		Assert.IsNotNull(result);
-		Assert.AreEqual(404, result.StatusCode);
+            var data = result.Value as ActionResultDtoViewModel;
+            Assert.IsTrue(data.IsSuccess);
+        }
 
-		var resultVal = result.Value as ActionResultDtoViewModel;
-		Assert.IsNotNull(resultVal);
-		Assert.IsFalse(resultVal.IsSuccess);
-		Assert.AreEqual("حساب کاربری یافت نشد.", resultVal.Message);
+        [TestMethod]
+        public void ChangeCardNumber_Unauthorized()
+        {
+            // Arrange
+            _accountController.ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext() 
+            };
 
-		_accountServiceMock.Verify(s => s.ChangeCardNumber(accountId), Times.Once);
-	}
+            // Act
+            var result = _accountController.ChangeCardNumber() as UnauthorizedResult;
+
+            // Assert
+            Assert.IsNotNull(result);
+            Assert.AreEqual(401, result.StatusCode);
+        }
+
+     
+    
+
 
 }
+
+

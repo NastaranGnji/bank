@@ -21,10 +21,11 @@ namespace SimpleBank.Service.Services.Interface
         public bool RegisterUser(User model);
         public string HashPassword(string password);
         public string GenerateCardNumber();
+     
         #endregion
 
 
-  
+
     }
     public class UserService : IUserService
     {

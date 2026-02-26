@@ -1,0 +1,27 @@
+﻿<form asp-area="User"
+      asp-controller="Account"
+      asp-action="ChangeCardNumber"
+      method="post">
+
+    <button onclick="changeCard()" class="btn btn-success">
+        تغییر شماره کارت
+    </button>
+
+
+    <script>
+        function changeCard() {
+            fetch('/User/Account/changecardnumber', {
+                method: 'POST',
+                credentials: 'include' // 🔥 مهم برای کوکی
+            })
+            .then(res => res.json())
+            .then(data => {
+                alert(data.message);
+            })
+            .catch(err => console.error(err));
+        }
+    </script>
+
+</form>
+
+

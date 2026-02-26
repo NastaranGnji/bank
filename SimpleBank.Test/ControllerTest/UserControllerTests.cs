@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NuGet.Common;
 using SimpleBank.Areas.User.Controllers;
@@ -97,6 +98,7 @@ public class UserControllerTests
         };
 
         _authServiceMock.Setup(s => s.Login(model.UserName, model.Password)).Returns(loginResult);
+        _userController.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
 
         // Act
         var result = _userController.Login(model) as OkObjectResult;

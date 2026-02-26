@@ -1,9 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Moq;
 using SimpleBank.DataLayer.Entities;
 using SimpleBank.DataLayer.Entities.User;
 using SimpleBank.Service.Services;
 using SimpleBank.Service.Services.Interface;
+using System.Configuration;
 using System.Linq.Expressions;
 
 namespace SimpleBank.Test;
@@ -13,6 +15,7 @@ public class Daya_AuthServiceTest
 {
     private Mock<IRepository<User>> _userRepositoryMock;
     private Mock<IUserService> _userServiceMock;
+    private Mock<IConfiguration> _configurationServiceMock;
     private AuthService _authService;
 
 
@@ -21,8 +24,11 @@ public class Daya_AuthServiceTest
     {
         _userRepositoryMock = new Mock<IRepository<User>>();
         _userServiceMock = new Mock<IUserService>();
+        _configurationServiceMock = new Mock<IConfiguration>();
+        _configurationServiceMock.Setup(c => c["JwtSettings:SecretKey"]).Returns("ThisIsAReallyLongSecretKeyForJwt123456");
+        _configurationServiceMock.Setup(c => c["JwtSettings:Issuer"]).Returns("http://localhost:5242");
 
-        _authService = new AuthService(   _userRepositoryMock.Object, _userServiceMock.Object  );
+        _authService = new AuthService(   _userRepositoryMock.Object, _userServiceMock.Object ,_configurationServiceMock.Object );
     }
 
 
