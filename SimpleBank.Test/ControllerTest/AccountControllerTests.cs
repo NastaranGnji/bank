@@ -1,100 +1,131 @@
-﻿using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.VisualStudio.TestPlatform.TestHost;
 using Moq;
 using SimpleBank.Areas.User.Controllers;
 using SimpleBank.Areas.User.Models;
 using SimpleBank.Service.Services.Interface;
 using SimpleBank.Service.ViewModel;
-using System.IdentityModel.Tokens.Jwt;
-using System.Net;
-using System.Net.Http.Headers;
 using System.Security.Claims;
-using System.Text;
-using System.Text.Json;
 
 namespace SimpleBank.Test;
 
 [TestClass]
 public class AccountControllerTests
 {
-	private readonly Mock<IUserService> _userServiceMock;
-	private readonly Mock<IAccountService> _accountServiceMock;
-	private readonly AccountController _accountController;
+    private readonly Mock<IUserService> _userServiceMock;
+    private readonly Mock<IAccountService> _accountServiceMock;
+    private readonly AccountController _accountController;
 
-	public AccountControllerTests()
-	{
-		_userServiceMock = new Mock<IUserService>();
-		_accountServiceMock = new Mock<IAccountService>();
-		_accountController = new AccountController( _accountServiceMock.Object, _userServiceMock.Object);
-	}
- 
-        [TestMethod]
-        public void ChangeCardNumber_UserValid()
-        {
-            // Arrange
-            var userId = "1";
-            var accountId = 10;
+    public AccountControllerTests()
+    {
+        _userServiceMock = new Mock<IUserService>();
+        _accountServiceMock = new Mock<IAccountService>();
+        _accountController = new AccountController(_accountServiceMock.Object, _userServiceMock.Object);
 
-            var claims = new List<Claim>
+        // Mock کردن User برای GetUserId()
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            new[] { new Claim(ClaimTypes.NameIdentifier, "1") }
+        ));
+        _accountController.ControllerContext = new ControllerContext
         {
-            new Claim(ClaimTypes.NameIdentifier, userId)
+            HttpContext = new DefaultHttpContext { User = user }
+        };
+    }
+
+    [TestMethod]
+    public void ChangeCardNumber_Valid()
+    {
+        // Arrange
+        long accountId = 1;
+        var ReturnModel = new ActionResultDtoViewModel
+        {
+            IsSuccess = true,
+            Message = "183075302306"
         };
 
-            var identity = new ClaimsIdentity(claims, "TestAuth");
-            var user = new ClaimsPrincipal(identity);
+        _accountServiceMock.Setup(s => s.ChangeCardNumber(accountId)).Returns(ReturnModel);
 
-        _accountController.ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { User = user }
-            };
+        // Act
+        var result = _accountController.ChangeCardNumber(accountId) as OkObjectResult;
 
-            _accountServiceMock
-                .Setup(s => s.GetAccountIdByUserId(1))
-                .Returns(accountId);
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(200, result.StatusCode);
 
-            _accountServiceMock
-                .Setup(s => s.ChangeCardNumber(accountId))
-                .Returns(new ActionResultDtoViewModel
-                {
-                    IsSuccess = true,
-                    Message = "123456789012"
-                });
+        var resultVal = result.Value as ActionResultDtoViewModel;
+        Assert.IsNotNull(resultVal);
+        Assert.IsTrue(resultVal.IsSuccess);
+        Assert.AreEqual(12, resultVal.Message.Length);
 
-            // Act
-            var result = _accountController.ChangeCardNumber() as OkObjectResult;
+        _accountServiceMock.Verify(s => s.ChangeCardNumber(accountId), Times.Once);
+    }
 
-            // Assert
-            Assert.IsNotNull(result);
-            Assert.AreEqual(200, result.StatusCode);
-
-            var data = result.Value as ActionResultDtoViewModel;
-            Assert.IsTrue(data.IsSuccess);
-        }
-
-        [TestMethod]
-        public void ChangeCardNumber_Unauthorized()
+    [TestMethod]
+    public void ChangeCardNumber_InValid()
+    {
+        // Arrange
+        long accountId = 120;
+        var ReturnModel = new ActionResultDtoViewModel
         {
-            // Arrange
-            _accountController.ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext() 
-            };
+            IsSuccess = false,
+            Message = "حساب کاربری یافت نشد."
+        };
 
-            // Act
-            var result = _accountController.ChangeCardNumber() as UnauthorizedResult;
+        _accountServiceMock.Setup(s => s.ChangeCardNumber(accountId)).Returns(ReturnModel);
 
-            // Assert
-            Assert.IsNotNull(result);
-            Assert.AreEqual(401, result.StatusCode);
-        }
+        // Act
+        var result = _accountController.ChangeCardNumber(accountId) as NotFoundObjectResult;
 
-     
-    
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(404, result.StatusCode);
 
+        var resultVal = result.Value as ActionResultDtoViewModel;
+        Assert.IsNotNull(resultVal);
+        Assert.IsFalse(resultVal.IsSuccess);
+        Assert.AreEqual("حساب کاربری یافت نشد.", resultVal.Message);
 
+        _accountServiceMock.Verify(s => s.ChangeCardNumber(accountId), Times.Once);
+    }
+
+    [TestMethod]
+    public void ChangeCardNumber_NullAccount_UsesUserAccount()
+    {
+        // Arrange
+        long? accountId = null;
+        long userAccountId = 5;
+        var serviceResult = new ActionResultDtoViewModel { IsSuccess = true, Message = "شماره کارت تغییر یافت" };
+
+        _accountServiceMock.Setup(s => s.GetAccountIdByUserId(1)).Returns(userAccountId);
+        _accountServiceMock.Setup(s => s.ChangeCardNumber(userAccountId)).Returns(serviceResult);
+
+        // Act
+        var result = _accountController.ChangeCardNumber(accountId) as OkObjectResult;
+
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(200, result.StatusCode);
+
+        var value = result.Value as ActionResultDtoViewModel;
+        Assert.IsTrue(value.IsSuccess);
+        Assert.AreEqual("شماره کارت تغییر یافت", value.Message);
+
+        _accountServiceMock.Verify(s => s.GetAccountIdByUserId(1), Times.Once);
+        _accountServiceMock.Verify(s => s.ChangeCardNumber(userAccountId), Times.Once);
+    }
+
+    [TestMethod]
+    public void ChangeCardNumber_Unauthorized_ReturnsUnauthorized()
+    {
+        // Arrange
+        _accountController.ControllerContext.HttpContext.User = new ClaimsPrincipal(); 
+        long? accountId = null;
+
+        // Act
+        var result = _accountController.ChangeCardNumber(accountId) as UnauthorizedResult;
+
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(401, result.StatusCode);
+    }
 }
-
-

@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SimpleBank.Extensions;
 using SimpleBank.Service.Services.Interface;
 using SimpleBank.Service.ViewModel;
 using Swashbuckle.AspNetCore.Annotations;
@@ -37,19 +38,16 @@ namespace SimpleBank.Areas.User.Controllers
 		[SwaggerResponse(200, "شماره کارت تغییر یافت و شماره جدید بازگشت داده شد")]
 		[SwaggerResponse(404, "حساب یافت نشد")]
         [Authorize]
-        public IActionResult ChangeCardNumber(/*long accountId*/)
+        public IActionResult ChangeCardNumber(long ?accountId)
         {
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-            if (userId == null)
-                return Unauthorized();
-
-
-            var accountId = _accountService.GetAccountIdByUserId(long.Parse(userId));
-
-            if (accountId == null)
-                return NotFound("اکانت پیدا نشد");
-
+            var userId = User.GetUserId();
+            if (userId == null) return Unauthorized();
+            if (accountId == null || accountId == 0)
+            {
+                accountId = _accountService.GetAccountIdByUserId(userId.Value) ?? 0;
+                if (accountId == null)
+                    return NotFound("اکانت پیدا نشد");
+            }
             var result = _accountService.ChangeCardNumber(accountId ?? 0);
 
 			if (!result.IsSuccess)
