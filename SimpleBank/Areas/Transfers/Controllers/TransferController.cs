@@ -31,7 +31,6 @@ namespace SimpleBank.Areas.Transfers.Controllers
         /// ایجاد انتقال وجه
         /// </summary>
         /// <param name="toCardNumber">شماره کارت مقصد</param>
-        /// <param name="fromAccountId">آیدی حساب مبدا</param>
         /// <param name="amount">مبلغ</param>
         /// <returns></returns>
         [HttpPost]
@@ -42,16 +41,15 @@ namespace SimpleBank.Areas.Transfers.Controllers
         [SwaggerResponse(400, "خطای ورودی")]
         [SwaggerResponse(404, "حساب یافت نشد")]
 
-        public IActionResult CreateTransfer(string toCardNumber, long? fromAccountId,long amount)
+        public IActionResult CreateTransfer(string toCardNumber,long amount)
         {
             var userId = User.GetUserId();
             if (userId == null) return Unauthorized();
-            if (fromAccountId == null || fromAccountId == 0)
-            {
-                fromAccountId = _accountService.GetAccountIdByUserId(userId.Value) ?? 0;
+           
+               long? fromAccountId = _accountService.GetAccountIdByUserId(userId.Value) ?? 0;
                 if (fromAccountId == null)
                     return NotFound("اکانت پیدا نشد");
-            }
+            
             if (string.IsNullOrEmpty(toCardNumber) || amount <= 0)
                 return BadRequest(new ActionResultDtoViewModel{ IsSuccess = false, Message = "ورودی نامعتبر است"  });
 
