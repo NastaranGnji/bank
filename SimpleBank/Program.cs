@@ -7,81 +7,115 @@ using SimpleBank.DataLayer.Context;
 using SimpleBank.Service.Services;
 using SimpleBank.Service.Services.Interface;
 using System.Text;
+using Microsoft.AspNetCore.Authentication.Cookies;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// ================= Add Services =================
 builder.Services.AddControllersWithViews();
 
+// DbContext
 builder.Services.AddDbContext<SimpleBankContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("SimpleBankConnectionString")
     ));
-#region
-// Service
+
+// ================= DI =================
 builder.Services.AddScoped<ITransferService, TransferService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IEntryService, EntryService>();
-
 builder.Services.AddTransient<IUserService, UserService>();
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
-// Repository (Generic)
-builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
-
-// UserService
-builder.Services.AddTransient<IUserService, UserService>();
-
-// AuthService
 builder.Services.AddScoped<AuthService>();
-//JWT
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
+
+
+// ================= Authentication =================
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
     {
-        //TokenValidationParameters
-        //کلیدی که بین کلاینت و سرور رد و بدل میشه
-        options.TokenValidationParameters = new TokenValidationParameters()
+        ValidateIssuer = true,
+        ValidateAudience = false,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        ValidIssuer = builder.Configuration["JwtSettings:Issuer"],
+        IssuerSigningKey = new SymmetricSecurityKey(
+            Encoding.UTF8.GetBytes(builder.Configuration["JwtSettings:SecretKey"]))
+    };
+
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
         {
-            ValidateIssuer = true,
-            ValidateAudience = false,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            ValidIssuer = "http://localhost:58470",
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("ThisIsAReallyLongSecretKeyForJwt123456"))
-        };
-    });
-#endregion
-#region Hangfire
-// Hangfire config
+            var token = context.Request.Cookies["JWT"];
+
+            if (!string.IsNullOrEmpty(token))
+            {
+                context.Token = token;
+            }
+
+            return Task.CompletedTask;
+        }
+    };
+});
+
+builder.Services.AddAuthorization();
+
+// ================= Hangfire =================
 builder.Services.AddHangfire(config =>
     config.UseSqlServerStorage(builder.Configuration.GetConnectionString("SimpleBankConnectionString"))
 );
-
 builder.Services.AddHangfireServer();
-#endregion
 
-#region swagger
-
-//builder.Services.AddSwaggerGen(c =>
-//{
-//    c.SwaggerDoc("v1", new OpenApiInfo
-//    {
-//        Title = "SimpleBank",
-//        Version = "v1"
-//    });
-
-//});
+// ================= Swagger =================
 builder.Services.AddSwaggerGen(options =>
 {
+    options.SwaggerDoc("v1", new OpenApiInfo { Title = "My First Swagger", Version = "v1" });
     var xmlFilename = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
     var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFilename);
 
     options.IncludeXmlComments(xmlPath);
+
+    // JWT Support
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Description = "Bearer {your token}",
+        Name = "Authorization",
+        In = ParameterLocation.Header,
+        Type = SecuritySchemeType.ApiKey,
+        Scheme = "Bearer"
+    });
+
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            new string[] {}
+        }
+    });
 });
-#endregion
+
 var app = builder.Build();
-#region Hangfire
+
+// ================= Middleware =================
+//app.UseSwagger();
+//app.UseSwaggerUI();
+
 app.UseHangfireDashboard();
 RecurringJob.AddOrUpdate<FinalizeTransferJob>(
     "FinalizeTransfers",
@@ -94,35 +128,33 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
-
-app.MapControllers();
-
-#endregion
 #region swagger
+if (app.Environment.IsDevelopment())
+{
+    app.UseDeveloperExceptionPage();
+}
+
+
 app.UseSwagger();
 app.UseSwaggerUI(c =>
 {
     c.SwaggerEndpoint("/swagger/v1/swagger.json", "My First Swagger");
 });
+
 #endregion
-// Configure the HTTP request pipeline.
-if (!app.Environment.IsDevelopment())
-{
-    app.UseExceptionHandler("/Home/Error");
-}
-app.UseStaticFiles();
+// ================= Routes =================
+app.MapControllers();
 
-app.UseRouting();
-
-app.UseAuthorization();
 app.MapControllerRoute(
     name: "areas",
-      pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}"
-    );
+    pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}"
+);
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}");
+    pattern: "{controller=Home}/{action=Index}/{id?}"
+);
 
 app.Run();

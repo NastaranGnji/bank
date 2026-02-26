@@ -3,7 +3,9 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>	  <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <ImplicitUsings>enable</ImplicitUsings>	  
+	  <GenerateDocumentationFile>True</GenerateDocumentationFile>
+	  
   </PropertyGroup>
 
   <ItemGroup>
@@ -35,7 +37,6 @@
     <Folder Include="Areas\Transfers\Models\" />
     <Folder Include="Areas\Transfers\Views\" />
     <Folder Include="Areas\User\Data\" />
-    <Folder Include="Areas\User\Views\" />
   </ItemGroup>
 
 </Project>

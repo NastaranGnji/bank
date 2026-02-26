@@ -1,4 +1,5 @@
-﻿using Microsoft.IdentityModel.Tokens;
+﻿using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using SimpleBank.DataLayer.Entities.User;
 using SimpleBank.Service.ViewModel;
 using System;
@@ -20,13 +21,14 @@ namespace SimpleBank.Service.Services.Interface
     {
         private readonly IRepository<User> _userRepository;
         private readonly IUserService _userService;
+        private readonly IConfiguration _configuration;
 
-
-        public AuthService(IRepository<User> userRepository, IUserService userService)
+        public AuthService(IRepository<User> userRepository, IUserService userService, IConfiguration configuration)
         {
             _userRepository = userRepository;
         
             _userService = userService;
+            _configuration = configuration;
         }
 
    
@@ -43,26 +45,29 @@ namespace SimpleBank.Service.Services.Interface
         }
         private string GenerateJwtToken(User user)
         {
-            var secretKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("ThisIsAReallyLongSecretKeyForJwt123456"));
-            var signinCredentials = new SigningCredentials(secretKey, SecurityAlgorithms.HmacSha256);
+            var secretKey = _configuration["JwtSettings:SecretKey"];
+            var issuer = _configuration["JwtSettings:Issuer"];
 
-            var tokenOptions = new JwtSecurityToken(
-                issuer: "http://localhost:5242",   
-                claims: new List<Claim>
-                {
-                new Claim(ClaimTypes.Name, user.UserName),
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            
-                },
-                expires: DateTime.Now.AddMinutes(30),
-                signingCredentials: signinCredentials
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+            var claims = new List<Claim>
+    {
+        new Claim(ClaimTypes.Name, user.UserName),
+        new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())
+    };
+
+            var token = new JwtSecurityToken(
+                issuer: issuer,
+                claims: claims,
+                expires: DateTime.UtcNow.AddMinutes(30),
+                signingCredentials: creds
             );
 
-
-            var tokenString = new JwtSecurityTokenHandler().WriteToken(tokenOptions);
-            return tokenString;
+            return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
-      
+
+
     }
 }
