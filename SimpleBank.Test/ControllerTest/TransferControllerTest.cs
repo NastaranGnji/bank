@@ -21,15 +21,22 @@ public class TransferControllerTest
     {
         _transferServiceMock = new Mock<ITransferService>();
         _accountServiceMock = new Mock<IAccountService>();
-        _transferController = new TransferController(_transferServiceMock.Object, _accountServiceMock.Object);
+
+        _transferController = new TransferController(
+            _transferServiceMock.Object,
+            _accountServiceMock.Object
+        );
+
         var user = new ClaimsPrincipal(new ClaimsIdentity(
-    new[] { new Claim(ClaimTypes.NameIdentifier, "1") }
-));
+            new[] { new Claim(ClaimTypes.NameIdentifier, "1") }
+        ));
+
         _transferController.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext { User = user }
         };
     }
+
     [TestMethod]
     public void CreateInitialTransfer_Valid()
     {
@@ -37,10 +44,14 @@ public class TransferControllerTest
         string toCard = "123456789012";
         long fromAccountId = 1;
         long amount = 500000;
-        _transferServiceMock.Setup(s => s.CreateTransfer(toCard, fromAccountId, amount)).Returns(new ActionResultDtoViewModel { IsSuccess = true, Message = "انتقال ثبت شد" });
+
+        _accountServiceMock.Setup(s => s.GetAccountIdByUserId(1)).Returns(fromAccountId);
+
+        _transferServiceMock.Setup(s => s.CreateTransfer(toCard, fromAccountId, amount))
+            .Returns(new ActionResultDtoViewModel{ IsSuccess = true, Message = "انتقال ثبت شد"  });
 
         // Act
-        var result = _transferController.CreateTransfer(toCard, fromAccountId, amount) as OkObjectResult;
+        var result = _transferController.CreateTransfer(toCard, amount) as OkObjectResult;
 
         // Assert
         Assert.IsNotNull(result);
@@ -50,18 +61,21 @@ public class TransferControllerTest
         Assert.IsTrue(value.IsSuccess);
         Assert.AreEqual("انتقال ثبت شد", value.Message);
 
+        _accountServiceMock.Verify(s => s.GetAccountIdByUserId(1), Times.Once);
         _transferServiceMock.Verify(s => s.CreateTransfer(toCard, fromAccountId, amount), Times.Once);
     }
+
     [TestMethod]
     public void CreateInitialTransfer_BadRequest()
     {
         // Arrange
         string toCard = null;
-        long fromAccountId = 1;
         long amount = 0;
 
+        _accountServiceMock.Setup(s => s.GetAccountIdByUserId(1)).Returns(1);
+
         // Act
-        var result = _transferController.CreateTransfer(toCard, fromAccountId, amount) as BadRequestObjectResult;
+        var result = _transferController.CreateTransfer(toCard, amount) as BadRequestObjectResult;
 
         // Assert
         Assert.IsNotNull(result);
@@ -70,8 +84,13 @@ public class TransferControllerTest
         var value = result.Value as ActionResultDtoViewModel;
         Assert.IsFalse(value.IsSuccess);
         Assert.AreEqual("ورودی نامعتبر است", value.Message);
-        _transferServiceMock.Verify(s => s.CreateTransfer(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<long>()), Times.Never);
+
+        _transferServiceMock.Verify(
+            s => s.CreateTransfer(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<long>()),
+            Times.Never
+        );
     }
+
     [TestMethod]
     public void CreateInitialTransfer_Invalid()
     {
@@ -79,10 +98,13 @@ public class TransferControllerTest
         string toCard = "123456789012";
         long fromAccountId = 1;
         long amount = 500000;
-        _transferServiceMock.Setup(s => s.CreateTransfer(toCard, fromAccountId, amount)).Returns(new ActionResultDtoViewModel { IsSuccess = false, Message = "موجودی کافی نیست" });
+
+        _accountServiceMock.Setup(s => s.GetAccountIdByUserId(1)).Returns(fromAccountId);
+
+        _transferServiceMock.Setup(s => s.CreateTransfer(toCard, fromAccountId, amount)).Returns(new ActionResultDtoViewModel {IsSuccess = false, Message = "موجودی کافی نیست"    });
 
         // Act
-        var result = _transferController.CreateTransfer(toCard, fromAccountId, amount) as BadRequestObjectResult;
+        var result = _transferController.CreateTransfer(toCard, amount) as BadRequestObjectResult;
 
         // Assert
         Assert.IsNotNull(result);
@@ -95,27 +117,22 @@ public class TransferControllerTest
         _transferServiceMock.Verify(s => s.CreateTransfer(toCard, fromAccountId, amount), Times.Once);
     }
 
-
     [TestMethod]
     public void CreateTransfer_NullFromAccount_UsesUserAccount()
     {
         // Arrange
-        long? fromAccountId = null;           
-        long userAccountId = 5;               
-        string toCard = "123456789012";   
+        long? userAccountId = 5;
+        string toCard = "123456789012";
         long amount = 500000;
 
-       
         _accountServiceMock.Setup(s => s.GetAccountIdByUserId(1)).Returns(userAccountId);
 
-        // Mock کردن سرویس انتقال
-        var serviceResult = new ActionResultDtoViewModel { IsSuccess = true, Message = "انتقال ثبت شد" };
-        _transferServiceMock
-            .Setup(s => s.CreateTransfer(toCard, userAccountId, amount))
-            .Returns(serviceResult);
+        var serviceResult = new ActionResultDtoViewModel {  IsSuccess = true,    Message = "انتقال ثبت شد" };
+
+        _transferServiceMock.Setup(s => s.CreateTransfer(toCard, userAccountId.Value, amount)).Returns(serviceResult);
 
         // Act
-        var result = _transferController.CreateTransfer(toCard, fromAccountId, amount) as OkObjectResult;
+        var result = _transferController.CreateTransfer(toCard, amount) as OkObjectResult;
 
         // Assert
         Assert.IsNotNull(result);
@@ -126,7 +143,7 @@ public class TransferControllerTest
         Assert.AreEqual("انتقال ثبت شد", value.Message);
 
         _accountServiceMock.Verify(s => s.GetAccountIdByUserId(1), Times.Once);
-        _transferServiceMock.Verify(s => s.CreateTransfer(toCard, userAccountId, amount), Times.Once);
+        _transferServiceMock.Verify(s => s.CreateTransfer(toCard, userAccountId.Value, amount), Times.Once);
     }
-
 }
+

@@ -14,36 +14,44 @@ namespace SimpleBank.Test;
 public class ReportControllereTest
 {
     private readonly Mock<IReportService> _reportServiceMock;
-
     private readonly Mock<IAccountService> _accountServiceMock;
     private readonly ReportController _reportController;
 
     public ReportControllereTest()
     {
         _reportServiceMock = new Mock<IReportService>();
-
         _accountServiceMock = new Mock<IAccountService>();
-        _reportController = new ReportController(_reportServiceMock.Object, _accountServiceMock.Object);
+
+        _reportController = new ReportController(
+            _reportServiceMock.Object,
+            _accountServiceMock.Object
+        );
+
         var user = new ClaimsPrincipal(new ClaimsIdentity(
-    new[] { new Claim(ClaimTypes.NameIdentifier, "1") }
-));
+            new[] { new Claim(ClaimTypes.NameIdentifier, "1") }
+        ));
+
         _reportController.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext { User = user }
         };
     }
+
     [TestMethod]
-    public void GetAccountReport_Valid()
+    public void GetAccountTransactions_Valid()
     {
         // Arrange
         long accountId = 1;
 
-        var mockData = new List<ReportViewModel> { new ReportViewModel { CardNumber = "123456789012", Amount = 1000, TransactionType = "واریز",   TransactionDate = DateTime.Now } };
+        var mockData = new List<ReportViewModel>
+        { new ReportViewModel  { CardNumber = "123456789012", Amount = 1000, TransactionType = "واریز",TransactionDate = DateTime.Now   }  };
 
-        _reportServiceMock.Setup(s => s.GetAccountTransactions(accountId, null, null)) .Returns(mockData);
+        _accountServiceMock.Setup(s => s.GetAccountIdByUserId(1)).Returns(accountId);
+
+        _reportServiceMock.Setup(s => s.GetAccountTransactions(accountId, null, null)).Returns(mockData);
 
         // Act
-        var result = _reportController.GetAccountTransactions(accountId, null, null) as OkObjectResult;
+        var result = _reportController.GetAccountTransactions(null, null) as OkObjectResult;
 
         // Assert
         Assert.IsNotNull(result);
@@ -53,55 +61,66 @@ public class ReportControllereTest
         Assert.IsNotNull(data);
         Assert.AreEqual(1, data.Count);
 
+        _accountServiceMock.Verify(s => s.GetAccountIdByUserId(1), Times.Once);
         _reportServiceMock.Verify(s => s.GetAccountTransactions(accountId, null, null), Times.Once);
     }
+
     [TestMethod]
-    public void GetAccount_Invalid()
+    public void GetAccountTransactions_AccountNotFound()
     {
         // Arrange
-        long accountId = 1;
-
-        _reportServiceMock.Setup(s => s.GetAccountTransactions(accountId, null, null)).Returns(new List<ReportViewModel>());
+        _accountServiceMock.Setup(s => s.GetAccountIdByUserId(1)).Returns((long?)null);
 
         // Act
-        var result = _reportController.GetAccountTransactions(accountId, null, null) as NotFoundObjectResult;
+        var result = _reportController.GetAccountTransactions(null, null) as NotFoundObjectResult;
 
         // Assert
         Assert.IsNotNull(result);
         Assert.AreEqual(404, result.StatusCode);
 
-        _reportServiceMock.Verify(s => s.GetAccountTransactions(accountId, null, null), Times.Once);
+        _accountServiceMock.Verify(s => s.GetAccountIdByUserId(1), Times.Once);
     }
+
     [TestMethod]
-    public void GetAccountTransactions_NullAccount_ReturnsOk()
+    public void GetAccountTransactions_NoTransactions()
     {
         // Arrange
-        long? accountId = null;
-        long userAccountId = 5;
-        DateTime? from = new DateTime(2026, 1, 1);
-        DateTime? to = new DateTime(2026, 2, 1);
-        var transactions = new List<ReportViewModel>
-        {
-            new ReportViewModel { Id = 1, Amount = 1000, TransactionDate = DateTime.Now }
-        };
+        long accountId = 2;
 
-        _accountServiceMock.Setup(s => s.GetAccountIdByUserId(1)).Returns(userAccountId);
-        _reportServiceMock.Setup(s => s.GetAccountTransactions(userAccountId, from, to))
-            .Returns(transactions);
+        _accountServiceMock.Setup(s => s.GetAccountIdByUserId(1)).Returns(accountId);
+
+        _reportServiceMock.Setup(s => s.GetAccountTransactions(accountId, null, null)).Returns(new List<ReportViewModel>());
 
         // Act
-        var result = _reportController.GetAccountTransactions(accountId, from, to) as OkObjectResult;
+        var result = _reportController.GetAccountTransactions(null, null) as NotFoundObjectResult;
 
         // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual(200, result.StatusCode);
-
-        var value = result.Value as List<ReportViewModel>;
-        Assert.IsNotNull(value);
-        Assert.AreEqual(1, value.Count);
+        Assert.AreEqual(404, result.StatusCode);
 
         _accountServiceMock.Verify(s => s.GetAccountIdByUserId(1), Times.Once);
-        _reportServiceMock.Verify(s => s.GetAccountTransactions(userAccountId, from, to), Times.Once);
+        _reportServiceMock.Verify(s => s.GetAccountTransactions(accountId, null, null), Times.Once);
     }
 
+    [TestMethod]
+    public void GetAccountTransactions_UserUnauthorized()
+    {
+        // Arrange
+        var controller = new ReportController(
+            _reportServiceMock.Object,
+            _accountServiceMock.Object
+        );
+
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext() 
+        };
+
+        // Act
+        var result = controller.GetAccountTransactions(null, null);
+
+        // Assert
+        Assert.IsInstanceOfType(result, typeof(UnauthorizedResult));
+    }
 }
+

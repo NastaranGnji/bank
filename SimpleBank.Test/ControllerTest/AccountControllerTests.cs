@@ -22,7 +22,7 @@ public class AccountControllerTests
         _accountServiceMock = new Mock<IAccountService>();
         _accountController = new AccountController(_accountServiceMock.Object, _userServiceMock.Object);
 
-        // Mock کردن User برای GetUserId()
+        // Mock User
         var user = new ClaimsPrincipal(new ClaimsIdentity(
             new[] { new Claim(ClaimTypes.NameIdentifier, "1") }
         ));
@@ -36,17 +36,19 @@ public class AccountControllerTests
     public void ChangeCardNumber_Valid()
     {
         // Arrange
-        long accountId = 1;
+        long userAccountId = 1;
+
         var ReturnModel = new ActionResultDtoViewModel
         {
             IsSuccess = true,
             Message = "183075302306"
         };
 
-        _accountServiceMock.Setup(s => s.ChangeCardNumber(accountId)).Returns(ReturnModel);
+        _accountServiceMock.Setup(s => s.GetAccountIdByUserId(1)).Returns(userAccountId);
+        _accountServiceMock.Setup(s => s.ChangeCardNumber(userAccountId)).Returns(ReturnModel);
 
         // Act
-        var result = _accountController.ChangeCardNumber(accountId) as OkObjectResult;
+        var result = _accountController.ChangeCardNumber() as OkObjectResult;
 
         // Assert
         Assert.IsNotNull(result);
@@ -57,24 +59,23 @@ public class AccountControllerTests
         Assert.IsTrue(resultVal.IsSuccess);
         Assert.AreEqual(12, resultVal.Message.Length);
 
-        _accountServiceMock.Verify(s => s.ChangeCardNumber(accountId), Times.Once);
+        _accountServiceMock.Verify(s => s.GetAccountIdByUserId(1), Times.Once);
+        _accountServiceMock.Verify(s => s.ChangeCardNumber(userAccountId), Times.Once);
     }
 
     [TestMethod]
     public void ChangeCardNumber_InValid()
     {
         // Arrange
-        long accountId = 120;
-        var ReturnModel = new ActionResultDtoViewModel
-        {
-            IsSuccess = false,
-            Message = "حساب کاربری یافت نشد."
-        };
+        long userAccountId = 120;
 
-        _accountServiceMock.Setup(s => s.ChangeCardNumber(accountId)).Returns(ReturnModel);
+        var ReturnModel = new ActionResultDtoViewModel{  IsSuccess = false, Message = "حساب کاربری یافت نشد."   };
+
+        _accountServiceMock.Setup(s => s.GetAccountIdByUserId(1)).Returns(userAccountId);
+        _accountServiceMock.Setup(s => s.ChangeCardNumber(userAccountId)).Returns(ReturnModel);
 
         // Act
-        var result = _accountController.ChangeCardNumber(accountId) as NotFoundObjectResult;
+        var result = _accountController.ChangeCardNumber() as NotFoundObjectResult;
 
         // Assert
         Assert.IsNotNull(result);
@@ -85,22 +86,23 @@ public class AccountControllerTests
         Assert.IsFalse(resultVal.IsSuccess);
         Assert.AreEqual("حساب کاربری یافت نشد.", resultVal.Message);
 
-        _accountServiceMock.Verify(s => s.ChangeCardNumber(accountId), Times.Once);
+        _accountServiceMock.Verify(s => s.GetAccountIdByUserId(1), Times.Once);
+        _accountServiceMock.Verify(s => s.ChangeCardNumber(userAccountId), Times.Once);
     }
 
     [TestMethod]
     public void ChangeCardNumber_NullAccount_UsesUserAccount()
     {
         // Arrange
-        long? accountId = null;
         long userAccountId = 5;
-        var serviceResult = new ActionResultDtoViewModel { IsSuccess = true, Message = "شماره کارت تغییر یافت" };
+
+        var serviceResult = new ActionResultDtoViewModel { IsSuccess = true,Message = "شماره کارت تغییر یافت"};
 
         _accountServiceMock.Setup(s => s.GetAccountIdByUserId(1)).Returns(userAccountId);
         _accountServiceMock.Setup(s => s.ChangeCardNumber(userAccountId)).Returns(serviceResult);
 
         // Act
-        var result = _accountController.ChangeCardNumber(accountId) as OkObjectResult;
+        var result = _accountController.ChangeCardNumber() as OkObjectResult;
 
         // Assert
         Assert.IsNotNull(result);
@@ -118,14 +120,14 @@ public class AccountControllerTests
     public void ChangeCardNumber_Unauthorized_ReturnsUnauthorized()
     {
         // Arrange
-        _accountController.ControllerContext.HttpContext.User = new ClaimsPrincipal(); 
-        long? accountId = null;
+        _accountController.ControllerContext.HttpContext.User = new ClaimsPrincipal();
 
         // Act
-        var result = _accountController.ChangeCardNumber(accountId) as UnauthorizedResult;
+        var result = _accountController.ChangeCardNumber() as UnauthorizedResult;
 
         // Assert
         Assert.IsNotNull(result);
         Assert.AreEqual(401, result.StatusCode);
     }
 }
+
